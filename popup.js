@@ -1,6 +1,6 @@
 function refreshCount() {
-  chrome.storage.local.get(['anota_addresses'], (result) => {
-    const store = result.anota_addresses || {};
+  chrome.storage.local.get(['mp_customers'], (result) => {
+    const store = result.mp_customers || {};
     document.getElementById('count').textContent = Object.keys(store).length;
   });
 }
@@ -12,27 +12,27 @@ function csvEscape(value) {
 }
 
 document.getElementById('export').addEventListener('click', () => {
-  chrome.storage.local.get(['anota_addresses'], (result) => {
-    const store = result.anota_addresses || {};
-    const rows = [['Pedido', 'Endereco', 'Entregador', 'Tipo', 'CapturadoEm']];
-    Object.keys(store).forEach((orderNumber) => {
-      const item = store[orderNumber];
-      rows.push([orderNumber, item.address, item.driver, item.type, item.capturedAt]);
+  chrome.storage.local.get(['mp_customers'], (result) => {
+    const store = result.mp_customers || {};
+    const rows = [['Telefone', 'Nome', 'Endereco', 'CapturadoEm']];
+    Object.keys(store).forEach((key) => {
+      const item = store[key];
+      rows.push([item.phone, item.name, item.address, item.capturedAt]);
     });
     const csvContent = rows.map(r => r.map(csvEscape).join(',')).join('\n');
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const blob = new Blob(['\ufeff' + csvContent], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'enderecos_anota_ai.csv';
+    a.download = 'clientes_multipedidos.csv';
     a.click();
     URL.revokeObjectURL(url);
   });
 });
 
 document.getElementById('clear').addEventListener('click', () => {
-  if (confirm('Tem certeza que deseja apagar todos os endereços capturados?')) {
-    chrome.storage.local.set({ anota_addresses: {} }, refreshCount);
+  if (confirm('Tem certeza que deseja apagar todos os clientes capturados?')) {
+    chrome.storage.local.set({ mp_customers: {} }, refreshCount);
   }
 });
 
