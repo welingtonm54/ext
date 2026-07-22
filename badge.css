@@ -1,18 +1,19 @@
-#anota-capture-badge {
+#mp-capture-badge {
   position: fixed;
-  bottom: 20px;
-  right: 20px;
+  bottom: 16px;
+  left: 16px;
   z-index: 999999;
-  background: #1a1a2e;
+  background: #0d9488;
   color: #fff;
   font-family: Arial, sans-serif;
   font-size: 13px;
-  padding: 10px 14px;
-  border-radius: 10px;
-  box-shadow: 0 4px 14px rgba(0,0,0,0.3);
-  transition: transform 0.15s ease;
+  padding: 8px 14px;
+  border-radius: 20px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+  transition: transform 0.2s ease, background 0.2s ease;
 }
-#anota-capture-badge.flash {
-  transform: scale(1.08);
+
+#mp-capture-badge.flash {
   background: #16a34a;
+  transform: scale(1.08);
 }
