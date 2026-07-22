@@ -1,78 +1,122 @@
-// Captura o endereço de entrega sempre que um pedido é aberto no Anota AI
+// Captura telefone, nome e endereço sempre que o modal de detalhes
+// de um cliente é aberto no painel do Multipedidos.
 
-function extractOrder() {
-  const headerEl = document.querySelector('order-dialog-header .title');
-  if (!headerEl) return null;
+function val(el) {
+  return el && el.value ? el.value.trim() : '';
+}
 
-  const match = headerEl.textContent.match(/Pedido #(\d+)/);
-  if (!match) return null;
-  const orderNumber = match[1];
+function getByPlaceholder(placeholder) {
+  return document.querySelector(`input[placeholder="${placeholder}"]`);
+}
 
-  const titles = Array.from(document.querySelectorAll('.column-info .title'));
-  const entregaTitle = titles.find(t => t.textContent.trim() === 'Entrega');
+function extractCustomer() {
+  const phoneEl = getByPlaceholder('Telefone');
+  const nameEl = getByPlaceholder('Nome');
 
-  if (!entregaTitle) {
-    // Pedido sem entrega (retirada/balcão/consumo local)
-    return { orderNumber, address: null, driver: null, type: 'sem_entrega' };
+  // Se os campos principais não existem, o modal não está aberto.
+  if (!phoneEl || !nameEl) return null;
+
+  const phone = val(phoneEl);
+  const name = val(nameEl);
+
+  // Sem telefone e sem nome não há o que capturar.
+  if (!phone && !name) return null;
+
+  // Campos de endereço
+  const street = val(getByPlaceholder('Rua'));
+  const number = val(getByPlaceholder('Nº'));
+  const complement = val(getByPlaceholder('Complemento'));
+  const reference = val(getByPlaceholder('Ponto de referência'));
+
+  // Bairro é um <select>: pega o texto da opção selecionada
+  let neighborhood = '';
+  const bairroSelect = document.querySelector('select');
+  if (bairroSelect && bairroSelect.selectedOptions.length) {
+    const txt = bairroSelect.selectedOptions[0].textContent.trim();
+    if (txt && txt !== 'Selecione o bairro') neighborhood = txt;
   }
 
-  const columnInfo = entregaTitle.parentElement;
-  const addressEl = columnInfo.querySelector('.text');
-  const driverEl = columnInfo.querySelector('.deliveryman-name');
+  // Monta o endereço completo em uma string
+  const parts = [];
+  if (street) parts.push(number ? `${street}, ${number}` : street);
+  if (neighborhood) parts.push(neighborhood);
+  if (complement) parts.push(complement);
+  if (reference) parts.push(`Ref: ${reference}`);
+  const address = parts.join(' - ');
+
+  // ID do cliente (aparece no texto do modal como "ID do Cliente: 12345")
+  let customerId = null;
+  const idMatch = document.body.textContent.match(/ID do Cliente:\s*(\d+)/);
+  if (idMatch) customerId = idMatch[1];
+
+  // Chave de identificação: prioriza o ID; senão usa telefone; senão nome
+  const key = customerId || phone || name;
 
   return {
-    orderNumber,
-    address: addressEl ? addressEl.textContent.trim() : null,
-    driver: driverEl ? driverEl.textContent.trim() : null,
-    type: 'entrega'
+    key,
+    customerId,
+    phone,
+    name,
+    street,
+    number,
+    neighborhood,
+    complement,
+    reference,
+    address
   };
 }
 
 function showBadge(count, justCaptured) {
-  let badge = document.getElementById('anota-capture-badge');
+  let badge = document.getElementById('mp-capture-badge');
   if (!badge) {
     badge = document.createElement('div');
-    badge.id = 'anota-capture-badge';
+    badge.id = 'mp-capture-badge';
     document.body.appendChild(badge);
   }
-  badge.textContent = `📍 Endereços capturados: ${count}`;
+  badge.textContent = `📍 Clientes capturados: ${count}`;
   if (justCaptured) {
     badge.classList.add('flash');
     setTimeout(() => badge.classList.remove('flash'), 400);
   }
 }
 
-let lastCapturedOrder = null;
+let lastCapturedKey = null;
 
 function tryCapture() {
-  const data = extractOrder();
+  const data = extractCustomer();
   if (!data) return;
-  if (data.orderNumber === lastCapturedOrder) return; // evita recaptura do mesmo pedido aberto
+  if (data.key === lastCapturedKey) return; // evita recaptura do mesmo cliente aberto
 
-  chrome.storage.local.get(['anota_addresses'], (result) => {
-    const store = result.anota_addresses || {};
-    store[data.orderNumber] = {
+  chrome.storage.local.get(['mp_customers'], (result) => {
+    const store = result.mp_customers || {};
+    store[data.key] = {
+      customerId: data.customerId,
+      phone: data.phone,
+      name: data.name,
+      street: data.street,
+      number: data.number,
+      neighborhood: data.neighborhood,
+      complement: data.complement,
+      reference: data.reference,
       address: data.address,
-      driver: data.driver,
-      type: data.type,
       capturedAt: new Date().toISOString()
     };
-    chrome.storage.local.set({ anota_addresses: store }, () => {
-      lastCapturedOrder = data.orderNumber;
+    chrome.storage.local.set({ mp_customers: store }, () => {
+      lastCapturedKey = data.key;
       showBadge(Object.keys(store).length, true);
     });
   });
 }
 
-// Observa mudanças no DOM (abertura/troca de pedidos no modal)
+// Observa mudanças no DOM (abertura/troca do modal de cliente)
 const observer = new MutationObserver(() => {
-  clearTimeout(window.__anotaDebounce);
-  window.__anotaDebounce = setTimeout(tryCapture, 300);
+  clearTimeout(window.__mpDebounce);
+  window.__mpDebounce = setTimeout(tryCapture, 400);
 });
 observer.observe(document.body, { childList: true, subtree: true });
 
 // Mostra contador inicial
-chrome.storage.local.get(['anota_addresses'], (result) => {
-  const store = result.anota_addresses || {};
+chrome.storage.local.get(['mp_customers'], (result) => {
+  const store = result.mp_customers || {};
   showBadge(Object.keys(store).length, false);
 });
