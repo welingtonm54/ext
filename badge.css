@@ -1,0 +1,18 @@
+#anota-capture-badge {
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  z-index: 999999;
+  background: #1a1a2e;
+  color: #fff;
+  font-family: Arial, sans-serif;
+  font-size: 13px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  box-shadow: 0 4px 14px rgba(0,0,0,0.3);
+  transition: transform 0.15s ease;
+}
+#anota-capture-badge.flash {
+  transform: scale(1.08);
+  background: #16a34a;
+}

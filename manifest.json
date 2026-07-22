@@ -1,0 +1,17 @@
+{
+  "manifest_version": 3,
+  "name": "Captura de Endereços - Anota AI",
+  "version": "1.0",
+  "description": "Captura automaticamente o endereço de entrega ao abrir cada pedido no painel do Anota AI.",
+  "permissions": ["storage"],
+  "content_scripts": [
+    {
+      "matches": ["https://admin.anota.ai/*"],
+      "js": ["content.js"],
+      "css": ["badge.css"]
+    }
+  ],
+  "action": {
+    "default_popup": "popup.html"
+  }
+}
