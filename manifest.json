@@ -1,12 +1,12 @@
 {
   "manifest_version": 3,
-  "name": "Captura de Endereços - Anota AI",
+  "name": "Captura de Clientes - Multipedidos",
   "version": "1.0",
-  "description": "Captura automaticamente o endereço de entrega ao abrir cada pedido no painel do Anota AI.",
+  "description": "Captura telefone, nome e endereço ao abrir os detalhes de cada cliente no painel do Multipedidos.",
   "permissions": ["storage"],
   "content_scripts": [
     {
-      "matches": ["https://admin.anota.ai/*"],
+      "matches": ["https://app.multipedidos.com.br/*"],
       "js": ["content.js"],
       "css": ["badge.css"]
     }
